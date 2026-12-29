@@ -4,7 +4,7 @@
   "price": "$39",
   "monthly_price": "$9.99/mo",
   "stripe_link": "https://www.paypal.com/ncp/payment/R762BFA5NYP3A",
-  "sample_url_template": "https://sweet-brook-24ad.gcw920316.workers.dev/{slug}/",
+  "sample_url_template": "https://gcw920316-cmyk.github.io/outreach-bot/{slug}/",
   "replies": {
     "interested": {
       "subject": "Re: {subject}",
