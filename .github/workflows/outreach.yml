@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
+    inputs:
+      self_test:
+        description: 'Run SMTP/IMAP self-test only (no leads contacted)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -13,7 +18,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  self-test:
+    if: ${{ inputs.self_test == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Inject Gmail app password (from secret, never committed)
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import json, os
+          p = 'config.json'
+          with open(p, encoding='utf-8') as f:
+              c = json.load(f)
+          c['app_password'] = os.environ['GMAIL_APP_PASSWORD'].strip()
+          with open(p, 'w', encoding='utf-8') as f:
+              json.dump(c, f, ensure_ascii=False, indent=2)
+          print('credentials_ready injected, app_password length =', len(c['app_password']))
+          PY
+      - name: Run cloud SMTP/IMAP self-test
+        run: python self_test_mail.py
+
   tick:
+    if: ${{ inputs.self_test != true }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
