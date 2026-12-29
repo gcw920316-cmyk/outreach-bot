@@ -1,0 +1,17 @@
+{
+  "smtp_host": "smtp.gmail.com",
+  "smtp_port": 465,
+  "smtp_ssl": true,
+  "imap_host": "imap.gmail.com",
+  "imap_port": 993,
+  "email": "gcw920316@gmail.com",
+  "app_password": "__INJECTED_FROM_GITHUB_SECRET__",
+  "from_name": "Alex",
+  "daily_limit": 5,
+  "min_interval_sec": 90,
+  "target_utc_offset": -5,
+  "office_start_hour": 9,
+  "office_end_hour": 17,
+  "reply_enabled": true,
+  "test_mode": false
+}
