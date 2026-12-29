@@ -48,6 +48,7 @@ jobs:
   tick:
     if: ${{ inputs.self_test != true }}
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -72,8 +73,8 @@ jobs:
           print('credentials_ready injected, app_password length =', len(c['app_password']))
           PY
 
-      - name: Run one outreach tick
-        run: python outreach_daemon.py --once
+      - name: Run one outreach tick (burst until daily quota or window end)
+        run: python outreach_burst.py --max-minutes 25
 
       - name: Persist state back to repo
         run: |
