@@ -226,6 +226,30 @@ def build_context(cfg, pack, lead, extra=None):
     return ctx
 
 
+VARIANT_RULES = (
+    ("ortho", re.compile(r"ortho|braces|align", re.I)),
+    ("pediatric", re.compile(r"pediatric|kids|children|child\b", re.I)),
+    ("implant", re.compile(r"implant|oral surg|surg", re.I)),
+    ("cosmetic", re.compile(r"cosmetic|smile|veneer|whitening|aesthetic|esthetics", re.I)),
+)
+
+
+def pick_variant(lead, pack):
+    """Return the tailored copy variant for a lead based on its practice name.
+
+    Falls back to the pack's `default` variant when nothing matches, so adding
+    new variants to content_pack.json is all that is needed to extend targeting.
+    """
+    variants = pack.get("variants") or {}
+    if not variants:
+        return None
+    text = lead["business"] or ""
+    for key, rx in VARIANT_RULES:
+        if rx.search(text) and key in variants:
+            return variants[key]
+    return variants.get("default")
+
+
 def send_mail(cfg, to_addr, subject, body, in_reply_to=None):
     msg = EmailMessage()
     msg["From"] = formataddr((cfg["from_name"], cfg["email"]))
@@ -487,8 +511,9 @@ def tick(conn, cfg, pack, dry_run=False):
         return
 
     ctx = build_context(cfg, pack, lead)
-    subject = render(pack.get("subject", "Quick idea for {business}"), ctx)
-    body = render(pack.get("body", ""), ctx)
+    variant = pick_variant(lead, pack)
+    subject = render((variant or {}).get("subject") or pack.get("subject", "Quick idea for {business}"), ctx)
+    body = render((variant or {}).get("body") or pack.get("body", ""), ctx)
     if dry_run:
         log("DRY-RUN would send to %s | subject=%s" % (lead["email"], subject))
         log(body[:400])

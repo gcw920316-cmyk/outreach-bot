@@ -19,5 +19,27 @@
       "body": "Here is the preview with your practice name on it: {sample_url}\n\nIf it looks good, you can activate it here: {stripe_link}\n\n{from_name}"
     }
   },
-  "stripe_monthly_link": "https://www.paypal.com/ncp/payment/ENGWMZ63BFND8"
+  "stripe_monthly_link": "https://www.paypal.com/ncp/payment/ENGWMZ63BFND8",
+  "variants": {
+    "default": {
+      "subject": "Quick idea for {business}",
+      "body": "Hi {first_name},\n\nI was looking at {business} in {city} and noticed {signal_sentence}.\n\nI went ahead and built a simple mobile booking page using your practice name — you can see it here: {sample_url}\n\nIt takes less than a minute to look. If you want me to put it live this week, it is {price} once and {monthly_price} for hosting and updates, online within 48 hours.\n\nWant me to go ahead?\n\nBest,\n{from_name}"
+    },
+    "ortho": {
+      "subject": "Booking idea for {business}",
+      "body": "Hi {first_name},\n\nI was looking at {business} in {city} and noticed {signal_sentence}.\n\nFor an orthodontic practice, that usually means new patients calling during treatment hours instead of booking a consultation from their phone. So I built a simple mobile consultation page using your practice name — you can see it here: {sample_url}\n\nIf you like it, I can put it live this week for {price} once, then {monthly_price} for hosting and updates, online within 48 hours.\n\nWorth a look?\n\nBest,\n{from_name}"
+    },
+    "pediatric": {
+      "subject": "A booking page idea for {business}",
+      "body": "Hi {first_name},\n\nI was looking at {business} in {city} and noticed {signal_sentence}.\n\nParents usually search on their phones after hours, so a quick online booking option for first visits and checkups can save your front desk a lot of back-and-forth. I built a simple mobile booking page with your practice name on it: {sample_url}\n\nIt takes less than a minute to view. If you want it live this week, it is {price} once and {monthly_price} for hosting and updates, online within 48 hours.\n\nInterested in seeing it live?\n\nBest,\n{from_name}"
+    },
+    "implant": {
+      "subject": "Consult-booking idea for {business}",
+      "body": "Hi {first_name},\n\nI was looking at {business} in {city} and noticed {signal_sentence}.\n\nImplant consults are high-value visits, and patients often research in the evening — letting them request a consult online is an easy win. I went ahead and built a simple mobile consultation page using your practice name: {sample_url}\n\nIf it looks right, I can put it live this week for {price} once, then {monthly_price} for hosting and updates, online within 48 hours.\n\nWould you like me to go ahead?\n\nBest,\n{from_name}"
+    },
+    "cosmetic": {
+      "subject": "A mobile booking page for {business}",
+      "body": "Hi {first_name},\n\nI was looking at {business} in {city} and noticed {signal_sentence}.\n\nCosmetic patients usually decide after browsing on their phone, so a clear way to request a smile consultation online can make a real difference. I built a simple mobile booking page with your practice name on it — take a look: {sample_url}\n\nIf you want it live, it is {price} once and {monthly_price} for hosting and updates, online within 48 hours.\n\nWant me to go ahead?\n\nBest,\n{from_name}"
+    }
+  }
 }
