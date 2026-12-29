@@ -35,10 +35,17 @@ def main():
     imap = imaplib.IMAP4_SSL(cfg["imap_host"], int(cfg["imap_port"]), timeout=30)
     imap.login(cfg["email"], cfg["app_password"])
     st, _ = imap.select("INBOX", readonly=True)
-    st2, data = imap.search(None, "SUBJECT", "GitHub Actions SMTP self-test")
-    count = len(data[0].split()) if data and data[0] else 0
+    st2, data = imap.search(None, "ALL")
+    uids = data[0].split() if data and data[0] else []
+    count = 0
+    for uid in uids[-20:]:
+        st3, meta = imap.fetch(uid, "(BODY.PEEK[HEADER.FIELDS (SUBJECT)])")
+        if meta and meta[0] and isinstance(meta[0], tuple):
+            head = meta[0][1].decode("utf-8", "replace")
+            if "GitHub Actions SMTP self-test" in head:
+                count += 1
     imap.logout()
-    print("SELFTEST IMAP OK | select=%s | self-test mails in INBOX=%d" % (st, count))
+    print("SELFTEST IMAP OK | select=%s | recent self-test mails=%d" % (st, count))
     return 0
 
 
