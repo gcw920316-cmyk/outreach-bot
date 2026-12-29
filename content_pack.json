@@ -1,0 +1,23 @@
+{
+  "subject": "Quick idea for {business}",
+  "body": "Hi {first_name},\n\nI was looking at {business} in {city} and noticed {signal_sentence}.\n\nI went ahead and built a simple mobile booking page using your practice name — you can see it here: {sample_url}\n\nIt takes less than a minute to look. If you want me to put it live this week, it is {price} once and {monthly_price} for hosting and updates, online within 48 hours.\n\nWant me to go ahead?\n\nBest,\n{from_name}",
+  "price": "$39",
+  "monthly_price": "$9.99/mo",
+  "stripe_link": "https://www.paypal.com/ncp/payment/R762BFA5NYP3A",
+  "sample_url_template": "https://sweet-brook-24ad.gcw920316.workers.dev/{slug}/",
+  "replies": {
+    "interested": {
+      "subject": "Re: {subject}",
+      "body": "Great — here is the secure link to get started: {stripe_link}\n\nThe one-time setup is {price}, and {monthly_price} covers hosting, updates and one free edit each month: {stripe_monthly_link}\n\nOnce payment goes through I will publish the page with your real phone number, hours and booking button within 48 hours, and send you the live link.\n\n{from_name}"
+    },
+    "price": {
+      "subject": "Re: {subject}",
+      "body": "It is {price} once for the setup (mobile page + booking button + Google Maps + basic local SEO), then {monthly_price} for hosting, updates and one free edit each month. No contract, cancel anytime.\n\nStart here: {stripe_link}\nMonthly plan: {stripe_monthly_link}\n\n{from_name}"
+    },
+    "sample": {
+      "subject": "Re: {subject}",
+      "body": "Here is the preview with your practice name on it: {sample_url}\n\nIf it looks good, you can activate it here: {stripe_link}\n\n{from_name}"
+    }
+  },
+  "stripe_monthly_link": "https://www.paypal.com/ncp/payment/ENGWMZ63BFND8"
+}
