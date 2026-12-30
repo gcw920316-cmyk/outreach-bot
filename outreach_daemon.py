@@ -443,6 +443,35 @@ def process_inbox(conn, cfg, pack, dry_run=False):
             pass
 
 
+def effective_daily_limit(conn, cfg):
+    """Daily quota for today, ramping automatically via warmup_schedule.
+
+    warmup_schedule e.g. [5, 10, 20, 35]: day 0 (first send day) -> 5,
+    day 1 -> 10, day 2 -> 20, day 3+ -> 35. Falls back to daily_limit
+    when no schedule is configured.
+    """
+    sched = cfg.get("warmup_schedule") or []
+    if not sched:
+        return int(cfg.get("daily_limit", 35))
+    offset = float(cfg.get("target_utc_offset", 0))
+    row = conn.execute(
+        "SELECT MIN(created_at) AS t FROM events WHERE direction='outbound' "
+        "AND category='initial'"
+    ).fetchone()
+    first = row["t"] if row else None
+    if not first:
+        return int(sched[0])
+    try:
+        first_dt = datetime.fromisoformat(first)
+        if first_dt.tzinfo is None:
+            first_dt = first_dt.replace(tzinfo=timezone.utc)
+        first_day = (first_dt + timedelta(hours=offset)).date()
+    except ValueError:
+        return int(sched[0])
+    days = max(0, (target_now(cfg).date() - first_day).days)
+    return int(sched[min(days, len(sched) - 1)])
+
+
 def sent_today(conn, cfg):
     day = target_now(cfg).strftime("%Y-%m-%d")
     row = conn.execute(
@@ -496,8 +525,9 @@ def tick(conn, cfg, pack, dry_run=False):
         log("STOP: outside target office hours")
         return
     count = sent_today(conn, cfg)
-    if count >= int(cfg["daily_limit"]) and not dry_run:
-        log("STOP: daily_limit reached (%d)" % count)
+    limit = effective_daily_limit(conn, cfg)
+    if count >= limit and not dry_run:
+        log("STOP: daily_limit reached (%d/%d)" % (count, limit))
         return
     gap = seconds_since_last_send(conn)
     min_gap = int(cfg["min_interval_sec"])
@@ -530,7 +560,7 @@ def tick(conn, cfg, pack, dry_run=False):
             (lead["email"], subject, body[:4000], now_iso()),
         )
         conn.commit()
-        log("SENT initial -> %s (%d/%d today)" % (lead["email"], count + 1, cfg["daily_limit"]))
+        log("SENT initial -> %s (%d/%d today)" % (lead["email"], count + 1, limit))
     except Exception as exc:
         log("SEND FAILED %s: %s" % (lead["email"], exc))
     time.sleep(random.uniform(1, 3))
@@ -574,7 +604,7 @@ def show_status(conn, cfg):
     counts = {r["status"]: r["n"] for r in rows}
     print("Target local time : %s (UTC%+g)" % (target_now(cfg).strftime("%Y-%m-%d %H:%M"), cfg["target_utc_offset"]))
     print("Office hours now  : %s" % in_office_hours(cfg))
-    print("Sent today        : %d / %d" % (sent_today(conn, cfg), cfg["daily_limit"]))
+    print("Sent today        : %d / %d" % (sent_today(conn, cfg), effective_daily_limit(conn, cfg)))
     print("Blacklisted       : %d" % conn.execute("SELECT COUNT(*) FROM blacklist").fetchone()[0])
     print("Leads by status   : %s" % json.dumps(counts, ensure_ascii=False))
     print("Pending review    : %d" % conn.execute(

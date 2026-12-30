@@ -45,7 +45,8 @@ def main():
             od.tick(conn, cfg, pack, dry_run=args.dry_run)
             conn.commit()
             after = od.sent_today(conn, cfg)
-            remaining = int(cfg.get("daily_limit", 0)) - after
+            limit = od.effective_daily_limit(conn, cfg)
+            remaining = limit - after
             can_send = (
                 od.in_office_hours(cfg)
                 and remaining > 0
