@@ -13,5 +13,11 @@
   "office_start_hour": 9,
   "office_end_hour": 17,
   "reply_enabled": true,
-  "test_mode": false
+  "test_mode": false,
+  "warmup_schedule": [
+    5,
+    10,
+    20,
+    35
+  ]
 }
