@@ -514,12 +514,43 @@ def pick_next_lead(conn):
     ).fetchone()
 
 
+def kv_get(conn, key, default=None):
+    try:
+        row = conn.execute("SELECT value FROM kv WHERE key=?", (key,)).fetchone()
+        return row["value"] if row else default
+    except Exception:
+        return default
+
+
+def kv_set(conn, key, value):
+    conn.execute("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT)")
+    conn.execute("INSERT OR REPLACE INTO kv(key,value) VALUES (?,?)", (key, value))
+    conn.commit()
+
+
+def smtp_blocked(conn):
+    until = kv_get(conn, "smtp_blocked_until")
+    if not until:
+        return None
+    try:
+        if datetime.now(timezone.utc) < datetime.fromisoformat(until):
+            return until
+    except ValueError:
+        pass
+    return None
+
+
 def tick(conn, cfg, pack, dry_run=False):
     log("TICK start | dry_run=%s | test_mode=%s" % (dry_run, cfg.get("test_mode")))
     if not credentials_ready(cfg) and not dry_run:
         log("STOP: set 'email' and 'app_password' in config.json first")
         return
     process_inbox(conn, cfg, pack, dry_run=dry_run)
+
+    blocked = smtp_blocked(conn)
+    if blocked and not dry_run:
+        log("STOP: smtp temporarily blocked until %s" % blocked)
+        return
 
     if not in_office_hours(cfg) and not dry_run:
         log("STOP: outside target office hours")
@@ -562,7 +593,12 @@ def tick(conn, cfg, pack, dry_run=False):
         conn.commit()
         log("SENT initial -> %s (%d/%d today)" % (lead["email"], count + 1, limit))
     except Exception as exc:
-        log("SEND FAILED %s: %s" % (lead["email"], exc))
+        msg = str(exc)
+        log("SEND FAILED %s: %s" % (lead["email"], msg))
+        if any(k in msg for k in ("Daily user sending limit", "5.4.5", "Message blocked", "5.7.1")):
+            until = (datetime.now(timezone.utc) + timedelta(hours=6)).isoformat()
+            kv_set(conn, "smtp_blocked_until", until)
+            log("SMTP BLOCKED: pausing sends until %s" % until)
     time.sleep(random.uniform(1, 3))
 
 

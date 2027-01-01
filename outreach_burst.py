@@ -50,6 +50,7 @@ def main():
             can_send = (
                 od.in_office_hours(cfg)
                 and remaining > 0
+                and od.smtp_blocked(conn) is None
                 and od.pick_next_lead(conn) is not None
             )
         finally:
