@@ -25,7 +25,7 @@ import smtplib
 import sqlite3
 import sys
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from email import policy
 from email.header import decode_header, make_header
 from email.message import EmailMessage
@@ -454,20 +454,29 @@ def effective_daily_limit(conn, cfg):
     if not sched:
         return int(cfg.get("daily_limit", 35))
     offset = float(cfg.get("target_utc_offset", 0))
-    row = conn.execute(
-        "SELECT MIN(created_at) AS t FROM events WHERE direction='outbound' "
-        "AND category='initial'"
-    ).fetchone()
-    first = row["t"] if row else None
-    if not first:
-        return int(sched[0])
-    try:
-        first_dt = datetime.fromisoformat(first)
-        if first_dt.tzinfo is None:
-            first_dt = first_dt.replace(tzinfo=timezone.utc)
-        first_day = (first_dt + timedelta(hours=offset)).date()
-    except ValueError:
-        return int(sched[0])
+    override = cfg.get("warmup_start")
+    if override:
+        try:
+            first_day = date.fromisoformat(override)
+        except ValueError:
+            first_day = None
+    else:
+        first_day = None
+    if first_day is None:
+        row = conn.execute(
+            "SELECT MIN(created_at) AS t FROM events WHERE direction='outbound' "
+            "AND category='initial'"
+        ).fetchone()
+        first = row["t"] if row else None
+        if not first:
+            return int(sched[0])
+        try:
+            first_dt = datetime.fromisoformat(first)
+            if first_dt.tzinfo is None:
+                first_dt = first_dt.replace(tzinfo=timezone.utc)
+            first_day = (first_dt + timedelta(hours=offset)).date()
+        except ValueError:
+            return int(sched[0])
     days = max(0, (target_now(cfg).date() - first_day).days)
     return int(sched[min(days, len(sched) - 1)])
 
@@ -498,6 +507,8 @@ def seconds_since_last_send(conn):
 
 def in_office_hours(cfg):
     local = target_now(cfg)
+    if local.strftime("%Y-%m-%d") in (cfg.get("holidays") or []):
+        return False
     start = int(cfg.get("office_start_hour", 9))
     end = int(cfg.get("office_end_hour", 17))
     return start <= local.hour < end and local.weekday() < 5
