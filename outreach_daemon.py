@@ -374,6 +374,17 @@ def process_inbox(conn, cfg, pack, dry_run=False):
                 )
                 continue
             category = classify(body)
+            row = conn.execute("SELECT * FROM leads WHERE email=?", (sender,)).fetchone()
+            # Only a real lead in our database can opt out. Newsletters and
+            # platform notifications also carry "unsubscribe" links; never
+            # let them pollute the opt-out blacklist or the reply queue.
+            if category == "unsubscribe" and not row:
+                conn.execute(
+                    "INSERT OR IGNORE INTO processed_uids(uid, created_at) VALUES (?, ?)",
+                    (uid, now_iso()),
+                )
+                log("IGNORED non-lead unsubscribe %s" % sender)
+                continue
             conn.execute(
                 "INSERT OR IGNORE INTO processed_uids(uid, created_at) VALUES (?, ?)",
                 (uid, now_iso()),
@@ -383,18 +394,16 @@ def process_inbox(conn, cfg, pack, dry_run=False):
                 "VALUES (?, 'inbound', ?, ?, ?, ?)",
                 (sender, category, subject, body[:4000], now_iso()),
             )
-            row = conn.execute("SELECT * FROM leads WHERE email=?", (sender,)).fetchone()
 
             if category == "unsubscribe":
                 conn.execute(
                     "INSERT OR REPLACE INTO blacklist(email, reason, created_at) VALUES (?, ?, ?)",
                     (sender, "reply opt-out", now_iso()),
                 )
-                if row:
-                    conn.execute(
-                        "UPDATE leads SET status='optout', updated_at=? WHERE email=?",
-                        (now_iso(), sender),
-                    )
+                conn.execute(
+                    "UPDATE leads SET status='optout', updated_at=? WHERE email=?",
+                    (now_iso(), sender),
+                )
                 log("OPT-OUT %s" % sender)
                 continue
 
